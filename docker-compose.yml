@@ -1,6 +1,11 @@
 services:
   openclaw-gateway:
     image: ${OPENCLAW_IMAGE:-openclaw:local}
+    network_mode: "host"
+    pid: "host"
+    privileged: true
+    cap_add:
+      - SYS_ADMIN
     environment:
       HOME: /home/node
       TERM: xterm-256color
@@ -13,17 +18,13 @@ services:
     volumes:
       - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
       - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
-      ## Uncomment the lines below to enable sandbox isolation
-      ## (agents.defaults.sandbox). Requires Docker CLI in the image
-      ## (build with --build-arg OPENCLAW_INSTALL_DOCKER_CLI=1) or use
-      ## docker-setup.sh with OPENCLAW_SANDBOX=1 for automated setup.
-      ## Set DOCKER_GID to the host's docker group GID (run: stat -c '%g' /var/run/docker.sock).
-      # - /var/run/docker.sock:/var/run/docker.sock
-    # group_add:
-    #   - "${DOCKER_GID:-999}"
-    ports:
-      - "${OPENCLAW_GATEWAY_PORT:-18789}:18789"
-      - "${OPENCLAW_BRIDGE_PORT:-18790}:18790"
+      - /home/nawonga/Projects/aqua-dcs:/home/node/work/aqua-dcs
+      - /home/nawonga/Projects/jarvis:/home/node/work/jarvis
+      - /run/systemd:/host/run/systemd:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - /etc/systemd/system:/host/etc/systemd/system:ro
+      - /lib/systemd/system:/host/lib/systemd/system:ro
+      - /var/log:/host/var/log:ro
     init: true
     restart: unless-stopped
     command:
@@ -51,7 +52,11 @@ services:
 
   openclaw-cli:
     image: ${OPENCLAW_IMAGE:-openclaw:local}
-    network_mode: "service:openclaw-gateway"
+    network_mode: "host"
+    pid: "host"
+    privileged: true
+    cap_add:
+      - SYS_ADMIN
     cap_drop:
       - NET_RAW
       - NET_ADMIN
@@ -70,6 +75,13 @@ services:
     volumes:
       - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
       - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - /home/nawonga/Projects/aqua-dcs:/home/node/work/aqua-dcs
+      - /home/nawonga/Projects/jarvis:/home/node/work/jarvis
+      - /run/systemd:/host/run/systemd:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - /etc/systemd/system:/host/etc/systemd/system:ro
+      - /lib/systemd/system:/host/lib/systemd/system:ro
+      - /var/log:/host/var/log:ro
     stdin_open: true
     tty: true
     init: true
