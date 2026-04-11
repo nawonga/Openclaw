@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.json
+!compose.snapshot.json
+*.log
+secrets/
+cache/

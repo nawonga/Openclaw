@@ -1,0 +1,99 @@
+services:
+  openclaw-gateway:
+    user: "0:0"
+    image: ${OPENCLAW_IMAGE:-openclaw:local}
+    network_mode: "host"
+    pid: "host"
+    privileged: true
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
+      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-}
+      CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY:-}
+      CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY:-}
+      CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE:-}
+      TZ: ${OPENCLAW_TZ:-UTC}
+      GEMINI_API_VERSION: v1beta
+    volumes:
+      - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
+      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - /home/nawonga/Projects/aqua-dcs:/home/node/work/aqua-dcs
+      - /home/nawonga/Projects/jarvis:/home/node/work/jarvis
+      - /home/nawonga/Projects/Personal_Service:/home/node/work/Personal_Service
+      - /home/nawonga/Projects/Home_IOT:/home/node/work/Home_IOT
+      - /home/nawonga/Projects:/home/node/projects
+      - /run/systemd:/host/run/systemd:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - /etc/systemd/system:/host/etc/systemd/system:ro
+      - /lib/systemd/system:/host/lib/systemd/system:ro
+      - /var/log:/host/var/log:ro
+    init: true
+    restart: unless-stopped
+    command:
+      [
+        "node",
+        "dist/index.js",
+        "gateway",
+        "--bind",
+        "${OPENCLAW_GATEWAY_BIND:-lan}",
+        "--port",
+        "18789",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:18789/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  openclaw-cli:
+    user: "0:0"
+    image: ${OPENCLAW_IMAGE:-openclaw:local}
+    network_mode: "host"
+    pid: "host"
+    privileged: true
+    cap_add:
+      - SYS_ADMIN
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
+      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-}
+      BROWSER: echo
+      CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY:-}
+      CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY:-}
+      CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE:-}
+      TZ: ${OPENCLAW_TZ:-UTC}
+    volumes:
+      - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
+      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - /home/nawonga/Projects/aqua-dcs:/home/node/work/aqua-dcs
+      - /home/nawonga/Projects/jarvis:/home/node/work/jarvis
+      - /home/nawonga/Projects/Personal_Service:/home/node/work/Personal_Service
+      - /home/nawonga/Projects/Home_IOT:/home/node/work/Home_IOT
+      - /home/nawonga/Projects:/home/node/projects
+      - /run/systemd:/host/run/systemd:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - /etc/systemd/system:/host/etc/systemd/system:ro
+      - /lib/systemd/system:/host/lib/systemd/system:ro
+      - /var/log:/host/var/log:ro
+    stdin_open: true
+    tty: true
+    init: true
+    entrypoint: ["node", "dist/index.js"]
+    depends_on:
+      - openclaw-gateway
